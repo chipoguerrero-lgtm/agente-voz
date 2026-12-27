@@ -9,7 +9,7 @@
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 14px);-webkit-user-select:none;user-select:none}
 #c{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain;-webkit-mask:linear-gradient(#000 84%,#0000 99%);mask:linear-gradient(#000 84%,#0000 99%)}
-#txt{min-height:76px;margin:4px 0 12px;text-align:center;max-width:34em;-webkit-user-select:text;user-select:text}
+#txt{min-height:76px;max-height:27vh;overflow-y:auto;margin:4px 0 12px;text-align:center;max-width:34em;-webkit-user-select:text;user-select:text}
 button,input,select{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--soft);min-height:48px;padding:10px 16px}
 .fila{display:flex;gap:8px;width:100%;max-width:440px;margin-top:8px}.fila>*{flex:1}
 #hablar{background:var(--pink);color:#1d0b33;font-weight:650;min-height:58px;font-size:19px}#hablar[data-on]{background:#7f8bff}
@@ -19,16 +19,18 @@ dialog{border:0;border-radius:22px;background:#2a1250;color:var(--ink);width:min
 h2{font-size:20px;margin:0 0 12px}label{display:grid;gap:4px;margin:0 0 10px}select{width:100%}
 ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff22}li b{text-align:right;font-weight:600}
 .n{font-size:15px;opacity:.85}
+#modos button{padding:8px 2px;font-size:15px;min-height:44px}#modos button[aria-pressed=true]{background:#7f8bff;color:#1d0b33;font-weight:600}#modos{gap:6px;margin:0 0 4px}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Rostro del agente"></canvas>
-<div id="txt" aria-live="polite">Soy Alethia. Toca «Comenzar» con el volumen arriba.</div>
+<div id="txt" aria-live="polite">Toca «Comenzar» con el volumen arriba.</div>
+<div class="fila" id="modos" role="group" aria-label="Modo"></div>
 <div class="fila"><button id="hablar">Comenzar</button></div>
 <div class="fila" id="filaoir"><button id="oir" hidden>Oír respuesta</button></div>
-<form class="fila" id="f"><input id="escribe" autocomplete="off" enterkeyhint="send" placeholder="O escribe / dicta aquí" aria-label="Escribe tu mensaje"><button class="chico">Enviar</button></form>
-<div class="fila"><button id="bres">Resultados</button><button id="baj">Ajustes</button></div>
+<form class="fila" id="f"><input id="escribe" autocomplete="off" enterkeyhint="send" placeholder="O escribe aquí" maxlength="2000" aria-label="Escribe tu mensaje"><button class="chico">Enviar</button></form>
+<div class="fila"><button id="nueva">Nueva</button><button id="copia">Copiar</button><button id="baj">Ajustes</button></div>
 
-<dialog id="res"><h2>Resultados de la prueba</h2><ul id="lista"></ul><div class="fila"><button id="mic">Probar micrófono (4 s)</button></div><p class="n" id="nivel">Toca y habla: mide si entra sonido, sin convertirlo en texto.</p><p class="n">¿Oíste la voz del agente?</p><div class="fila"><button data-oi="Sí">Sí</button><button data-oi="No">No</button></div><div class="fila"><button id="copiar">Copiar resultados</button><button data-cerrar>Cerrar</button></div></dialog>
-<dialog id="aj"><h2>Ajustes</h2><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. Esta página no guarda lo que dices.</p><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
+<dialog id="res"><h2>Diagnóstico</h2><ul id="lista"></ul><div class="fila"><button id="mic">Probar micrófono (4 s)</button></div><p class="n" id="nivel">Toca y habla: mide si entra sonido, sin convertirlo en texto.</p><p class="n">¿Oíste la voz del agente?</p><div class="fila"><button data-oi="Sí">Sí</button><button data-oi="No">No</button></div><div class="fila"><button id="copiar">Copiar resultados</button><button data-cerrar>Cerrar</button></div></dialog>
+<dialog id="aj"><h2>Ajustes</h2><label>Clave de acceso<input id="clave" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. El texto pasa por tu servidor y por Claude para responderte. La conversación se borra al cerrar la app o al pulsar Nueva.</p><div class="fila"><button id="bres">Diagnóstico</button></div><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
 <script src="rostro.js?v=4"></script>
 <script>
 const $=i=>document.getElementById(i),di=t=>$('txt').textContent=t;
@@ -55,7 +57,7 @@ function decir(t,g='hablando',directo=false){
  const habla=vez=>{if(n!==turno)return;audio(vez===2?'auto':'playback');
   const u=frase=new SpeechSynthesisUtterance(t.replace(/Alethia/g,'Alétia'));u.lang=voz?.lang||'es-MX';if(voz&&vez<3)u.voice=voz;
   let empezo=false;anota('pide '+vez);
-  u.onstart=()=>{if(n!==turno||frase!==u)return;empezo=true;clearTimeout(espera);anota('empieza '+vez);R.voz='Funciona';sp={t:last,d:est*1.5,q:t.includes('?')}};
+  u.onstart=()=>{if(n!==turno||frase!==u)return;empezo=true;clearTimeout(espera);anota('empieza '+vez);R.voz='Funciona';sp={t:last,d:est*1.5,q:/\?\s*$/.test(t)}};
   u.onend=()=>{if(frase!==u||!empezo)return;anota('termina');fin()};
   u.onerror=e=>{if(frase===u)anota('error '+e.error)};
   tts.resume();tts.speak(u);
@@ -69,6 +71,7 @@ function decir(t,g='hablando',directo=false){
 const boton=(t,on)=>{$('hablar').textContent=t;$('hablar').toggleAttribute('data-on',!!on)};
 const POR={'not-allowed':'El iPhone no dio permiso para el micrófono.','service-not-allowed':'El dictado no está permitido aquí. Revisa que Dictado esté activado en Ajustes › General › Teclado.','no-speech':'No te oí. Toca y vuelve a intentarlo.','audio-capture':'No encontré el micrófono.','sin-arranque':'El dictado no arrancó. Toca Hablar otra vez: probaré de otro modo.','network':'El dictado necesita internet y no hubo conexión.'};
 function escuchar(){
+ pide?.abort();pide=null;
  if(!Rec){R.error='Sin reconocimiento de voz';di('Aquí no está disponible la voz a texto. Usa el cuadro de abajo con el micrófono del teclado.');$('escribe').focus();return}
  ++turno;$('oir').hidden=true;if(tts?.speaking||tts?.pending)tts.cancel();sp=null;
  // Los intentos alternan dos modos: en algunos iPhone solo funciona uno.
@@ -83,24 +86,48 @@ function escuchar(){
  r.onerror=e=>{nota('error '+e.error+(e.message?' · '+e.message:''));if(fallo!=='sin-arranque')fallo=e.error};
  r.onend=()=>{clearTimeout(limite);clearTimeout(calla);clearTimeout(vivo);nota('end');if(rec!==r)return;rec=null;boton('Hablar');
   if(oido){R.texto='Funciona';R.error='Ninguno';responder(oido)}
-  else{if(fallo!=='aborted'){R.texto=fallo==='no-speech'?'No detectó voz':'Falló';R.error=fallo||'Terminó sin texto'}gesto('dudoso');di(POR[fallo]||'No recibí texto. Toca Hablar otra vez: probaré de otro modo.');const n=turno;setTimeout(()=>{if(n===turno&&!rec)gesto('neutral')},3500)}};
+  else{if(fallo!=='aborted'){R.texto=fallo==='no-speech'?'No detectó voz':'Falló';R.error=fallo||'Terminó sin texto'}gesto('dudoso');di(POR[fallo]||'No recibí texto. Toca Hablar otra vez: probaré de otro modo.');const n=turno;setTimeout(()=>{if(n===turno&&!rec&&!pide)gesto('neutral')},3500)}};
  boton('Terminar',true);gesto('escuchando');di('Preparando el micrófono…');
  try{r.start()}catch(e){clearTimeout(limite);clearTimeout(vivo);nota('excepción '+e.name+' '+e.message);rec=null;boton('Hablar');R.texto='Falló';R.error=e.name;gesto('neutral');di('No pude iniciar el micrófono: '+e.name)}}
-const punto=t=>/[.?!…]$/.test(t)?t:t+'.';
-function responder(t){const n=++turno;audio('playback');gesto('pensando');setTimeout(()=>{if(n===turno)decir('Te escuché decir: '+punto(t)+' La prueba funciona.')},1400)}
+// --- mente: el servidor guarda la llave de Claude; aquí solo vive tu clave de acceso ---
+const SERVIDOR='https://jarvis.chipo-guerrero.workers.dev/alethia';
+const MODOS={filosofia:['Filosofía','Modo Filosofía. ¿Qué pensamos hoy?'],sinodal:['Sinodal','Modo Sinodal. Dime en dos frases qué sostienes y empezamos.'],clase:['Clase','Modo Clase. ¿Qué grupo y qué tema tienes?'],ideas:['Ideas','Modo Ideas. Te escucho: suéltalo como venga.']};
+let modo='filosofia',charla=[],pide=null;try{if(Object.hasOwn(MODOS,localStorage.modo))modo=localStorage.modo}catch{}
+const leeClave=()=>{try{return localStorage.clave||''}catch{return $('clave').value}};
+const pintaModos=()=>$('modos').replaceChildren(...Object.entries(MODOS).map(([k,v])=>{const b=document.createElement('button');b.textContent=v[0];b.setAttribute('aria-pressed',k===modo);b.onclick=()=>cambia(k);return b}));
+function calla(){pide?.abort();pide=null;if(rec){const r=rec;rec=null;r.abort();boton('Hablar')}}
+function cambia(k){calla();modo=k;charla=[];try{localStorage.modo=k}catch{}pintaModos();listo=true;boton('Hablar');decir(MODOS[k][1])}
+const FALLAS={clave:'Esa clave no coincide. Revísala en Ajustes.','muchos-intentos':'Hubo demasiados intentos con una clave equivocada. Prueba en una hora.',limite:'Llegamos al límite de mensajes de hoy. Seguimos mañana.','falta-codigo':'Falta crear la clave de acceso en Cloudflare, de doce caracteres o más.','falta-contador':'Falta conectar el contador en Cloudflare.',lento:'Tardé demasiado en pensar. ¿Lo intentas otra vez?',claude:'No pude conectar con Claude. Intenta de nuevo en un momento.'};
+async function responder(t){
+ const pedido=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/^(?:cambia(?:r)? a(?:l)? |pasa(?:mos)? a(?:l)? |activa (?:el )?)?modo (?:de )?(filosofia|sinodal|clase|ideas)[.!]?$/);
+ if(pedido)return cambia(pedido[1]);
+ if(!leeClave()){decir('Me falta tu clave de acceso. Escríbela en Ajustes.','dudoso');return}
+ const n=++turno,c=pide=new AbortController(),reloj=setTimeout(()=>c.abort('lento'),32000);audio('playback');gesto('pensando');$('oir').hidden=true;
+ const envio=[...charla,{role:'user',content:t.slice(0,2000)}].slice(-16);let d;
+ try{const r=await fetch(SERVIDOR,{method:'POST',signal:c.signal,headers:{'content-type':'application/json',authorization:'Bearer '+encodeURIComponent(leeClave())},body:JSON.stringify({modo,historial:envio})});d=await r.json();if(!r.ok&&!d.error)d={error:'claude'}}
+ catch(e){d={error:c.signal.reason==='lento'?'lento':'red'}}
+ clearTimeout(reloj);if(n!==turno)return;pide=null;
+ if(d.error||!d.texto){R.error='Servidor: '+(d.error||'vacío');decir(FALLAS[d.error]||'No pude conectar con mi servidor. Revisa tu internet o si ya está actualizado en Cloudflare.','dudoso');return}
+ charla=[...envio,{role:'assistant',content:d.texto}];
+ decir(d.texto,d.gesto==='neutral'?'hablando':d.gesto);const m=turno;setTimeout(()=>{if(m===turno&&sp)gesto('hablando')},1800);
+ if(d.restantes===10)$('estado').textContent='Quedan 10 mensajes hoy.'}
+pintaModos();
 
-$('hablar').onclick=()=>{if(!listo){listo=true;boton('Hablar');decir('Hola. Soy Alethia. Toca Hablar y dime algo.','alegre')}else if(rec)rec.stop();else escuchar()};
-$('f').onsubmit=e=>{e.preventDefault();const t=$('escribe').value.trim();if(!t)return;listo=true;boton('Hablar');if(rec){const r=rec;rec=null;r.abort()}$('escribe').value='';$('escribe').blur();decir('Escribiste: '+punto(t))};
+$('hablar').onclick=()=>{if(!listo){listo=true;boton('Hablar');decir(leeClave()?'Hola, soy Alethia. '+MODOS[modo][1].replace(/^Modo/,'Estamos en modo'):'Hola, soy Alethia. Antes de conversar, escribe tu clave en Ajustes.','alegre')}else if(rec)rec.stop();else escuchar()};
+$('f').onsubmit=e=>{e.preventDefault();const t=$('escribe').value.trim();if(!t)return;calla();listo=true;boton('Hablar');$('escribe').value='';$('escribe').blur();if(tts?.speaking||tts?.pending)tts.cancel();sp=null;di('«'+t+'»');responder(t)};
+$('nueva').onclick=()=>{calla();charla=[];listo=true;boton('Hablar');decir('Empezamos de nuevo. '+MODOS[modo][1])};
+$('copia').onclick=async()=>{const b=$('copia');if(!charla.length)b.textContent='Vacía';else try{await navigator.clipboard.writeText('Alethia · '+MODOS[modo][0]+'\n\n'+charla.map(m=>(m.role==='user'?'Yo: ':'Alethia: ')+m.content).join('\n\n'));b.textContent='Copiada'}catch{b.textContent='Error'}setTimeout(()=>b.textContent='Copiar',1800)};
+$('clave').value=leeClave();$('clave').onchange=()=>{const v=$('clave').value.trim();$('clave').value=v;try{localStorage.clave=v;aviso(localStorage.clave===v)}catch{aviso(false)}};
 
 $('oir').onclick=()=>decir(ultima,'hablando',true);
 
 // --- resultados y ajustes ---
 const FILAS=[['Abierta como','abierta'],['Voz del agente','voz'],['¿Se oyó?','oida'],['Tu voz a texto','texto'],['Último error','error'],['Micrófono','mic']];
 const pinta=()=>$('lista').replaceChildren(...FILAS.map(([a,k])=>{const l=document.createElement('li'),b=document.createElement('b');b.textContent=R[k];l.append(a,b);return l}));
-$('bres').onclick=()=>{pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
+$('bres').onclick=()=>{$('aj').close();pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>{R.oida=b.dataset.oi;pinta()});
-$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 4\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
+$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 5\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
 // mide el volumen que entra, sin grabar ni enviar nada
 $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true;if(rec){const x=rec;rec=null;x.abort();boton('Hablar')}++turno;tts?.cancel();sp=null;gesto('neutral');let s,ac;
  try{audio('play-and-record');ac=new(window.AudioContext||window.webkitAudioContext)();const ok=ac.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});await ok;
