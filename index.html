@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system
 button,input,select{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--soft);min-height:48px;padding:10px 16px}
 .fila{display:flex;gap:8px;width:100%;max-width:440px;margin-top:8px}.fila>*{flex:1}
 #hablar{background:var(--pink);color:#1d0b33;font-weight:650;min-height:58px;font-size:19px}#hablar[data-on]{background:#7f8bff}
-.chico{flex:none!important}
+[hidden]{display:none!important}#filaoir:has([hidden]){display:none}.chico{flex:none!important}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 dialog{border:0;border-radius:22px;background:#2a1250;color:var(--ink);width:min(92vw,440px);max-height:86vh;overflow:auto;padding:20px}dialog::backdrop{background:#0009}
 h2{font-size:20px;margin:0 0 12px}label{display:grid;gap:4px;margin:0 0 10px}select{width:100%}
@@ -23,6 +23,7 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-betw
 <canvas id="c" role="img" aria-label="Rostro del agente"></canvas>
 <div id="txt" aria-live="polite">Soy Alethia. Toca «Comenzar» con el volumen arriba.</div>
 <div class="fila"><button id="hablar">Comenzar</button></div>
+<div class="fila" id="filaoir"><button id="oir" hidden>Oír respuesta</button></div>
 <form class="fila" id="f"><input id="escribe" autocomplete="off" enterkeyhint="send" placeholder="O escribe / dicta aquí" aria-label="Escribe tu mensaje"><button class="chico">Enviar</button></form>
 <div class="fila"><button id="bres">Resultados</button><button id="baj">Ajustes</button></div>
 
@@ -43,21 +44,33 @@ function voces(){const v=(tts?.getVoices()||[]).filter(v=>/^es/i.test(v.lang));i
  $('voz').replaceChildren(...v.map(o=>{const p=new Option(o.name+' ('+o.lang+')',o.voiceURI);p.selected=o===voz;return p}))}
 voces();tts?.addEventListener?.('voiceschanged',voces);
 const audio=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
-function decir(t,g='hablando'){
- const n=++turno;di(t);gesto(g);const est=t.length*.07;
- if(!tts){sp={t:last,d:est,q:t.includes('?')};setTimeout(()=>{if(n===turno){sp=null;gesto('neutral')}},est*1000);return}
- tts.cancel();audio('playback');const u=new SpeechSynthesisUtterance(t.replace(/Alethia/g,'Alétia'));u.lang=voz?.lang||'es-MX';if(voz)u.voice=voz;
- const fin=()=>{if(n!==turno)return;clearTimeout(tope);sp=null;gesto('neutral')};
- const tope=setTimeout(()=>{if(R.voz==='Sin probar')R.voz='No empezó';fin()},est*1800+4000);
- u.onstart=()=>{if(n!==turno)return;R.voz='Funciona';sp={t:last,d:est*1.5,q:t.includes('?')}};u.onend=fin;
- u.onerror=e=>{if(n===turno&&!/cancel|interrupt/.test(e.error)){R.voz='Falló: '+e.error;fin()}};tts.speak(u)}
+let frase=null,ultima='';
+const anota=t=>{diario.push('voz: '+t);diario=diario.slice(-30)};
+// En iPhone la voz puede quedarse muda tras usar el micrófono: se reintenta y, si no, se ofrece un botón.
+function decir(t,g='hablando',directo=false){
+ const n=++turno,est=t.length*.07;ultima=t;di(t);gesto(g);$('oir').hidden=true;
+ const fin=()=>{if(n!==turno)return;clearTimeout(tope);clearTimeout(espera);sp=null;gesto('neutral');$('oir').hidden=false};
+ let tope,espera;
+ if(!tts){sp={t:last,d:est,q:t.includes('?')};tope=setTimeout(fin,est*1000);return}
+ const habla=vez=>{if(n!==turno)return;audio(vez===2?'auto':'playback');
+  const u=frase=new SpeechSynthesisUtterance(t.replace(/Alethia/g,'Alétia'));u.lang=voz?.lang||'es-MX';if(voz&&vez<3)u.voice=voz;
+  let empezo=false;anota('pide '+vez);
+  u.onstart=()=>{if(n!==turno||frase!==u)return;empezo=true;clearTimeout(espera);anota('empieza '+vez);R.voz='Funciona';sp={t:last,d:est*1.5,q:t.includes('?')}};
+  u.onend=()=>{if(frase!==u||!empezo)return;anota('termina');fin()};
+  u.onerror=e=>{if(frase===u)anota('error '+e.error)};
+  tts.resume();tts.speak(u);
+  espera=setTimeout(()=>{if(n!==turno||empezo)return;tts.cancel();
+   if(vez<3)setTimeout(()=>habla(vez+1),250);
+   else{R.voz='No empezó sola';anota('muda');fin();$('oir').focus()}},1800)};
+ tope=setTimeout(fin,est*1800+9000);
+ if(tts.speaking||tts.pending){tts.cancel();if(directo)habla(1);else setTimeout(()=>habla(1),250)}else habla(1)}
 
 // --- tu voz ---
 const boton=(t,on)=>{$('hablar').textContent=t;$('hablar').toggleAttribute('data-on',!!on)};
 const POR={'not-allowed':'El iPhone no dio permiso para el micrófono.','service-not-allowed':'El dictado no está permitido aquí. Revisa que Dictado esté activado en Ajustes › General › Teclado.','no-speech':'No te oí. Toca y vuelve a intentarlo.','audio-capture':'No encontré el micrófono.','sin-arranque':'El dictado no arrancó. Toca Hablar otra vez: probaré de otro modo.','network':'El dictado necesita internet y no hubo conexión.'};
 function escuchar(){
  if(!Rec){R.error='Sin reconocimiento de voz';di('Aquí no está disponible la voz a texto. Usa el cuadro de abajo con el micrófono del teclado.');$('escribe').focus();return}
- ++turno;tts?.cancel();sp=null;
+ ++turno;$('oir').hidden=true;if(tts?.speaking||tts?.pending)tts.cancel();sp=null;
  // Los intentos alternan dos modos: en algunos iPhone solo funciona uno.
  const largo=intento++%2===1,t00=performance.now(),nota=t=>{diario.push(((performance.now()-t00)/1000).toFixed(1)+'s '+t);diario=diario.slice(-24)};
  audio(largo?'play-and-record':'auto');nota('— intento '+intento+(largo?' (modo B)':' (modo A)'));
@@ -74,10 +87,12 @@ function escuchar(){
  boton('Terminar',true);gesto('escuchando');di('Preparando el micrófono…');
  try{r.start()}catch(e){clearTimeout(limite);clearTimeout(vivo);nota('excepción '+e.name+' '+e.message);rec=null;boton('Hablar');R.texto='Falló';R.error=e.name;gesto('neutral');di('No pude iniciar el micrófono: '+e.name)}}
 const punto=t=>/[.?!…]$/.test(t)?t:t+'.';
-function responder(t){const n=++turno;gesto('pensando');setTimeout(()=>{if(n===turno)decir('Te escuché decir: '+punto(t)+' La prueba funciona.')},1400)}
+function responder(t){const n=++turno;audio('playback');gesto('pensando');setTimeout(()=>{if(n===turno)decir('Te escuché decir: '+punto(t)+' La prueba funciona.')},1400)}
 
 $('hablar').onclick=()=>{if(!listo){listo=true;boton('Hablar');decir('Hola. Soy Alethia. Toca Hablar y dime algo.','alegre')}else if(rec)rec.stop();else escuchar()};
 $('f').onsubmit=e=>{e.preventDefault();const t=$('escribe').value.trim();if(!t)return;listo=true;boton('Hablar');if(rec){const r=rec;rec=null;r.abort()}$('escribe').value='';$('escribe').blur();decir('Escribiste: '+punto(t))};
+
+$('oir').onclick=()=>decir(ultima,'hablando',true);
 
 // --- resultados y ajustes ---
 const FILAS=[['Abierta como','abierta'],['Voz del agente','voz'],['¿Se oyó?','oida'],['Tu voz a texto','texto'],['Último error','error'],['Micrófono','mic']];
@@ -85,7 +100,7 @@ const pinta=()=>$('lista').replaceChildren(...FILAS.map(([a,k])=>{const l=docume
 $('bres').onclick=()=>{pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>{R.oida=b.dataset.oi;pinta()});
-$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 2\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
+$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 3\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
 // mide el volumen que entra, sin grabar ni enviar nada
 $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true;if(rec){const x=rec;rec=null;x.abort();boton('Hablar')}++turno;tts?.cancel();sp=null;gesto('neutral');let s,ac;
  try{audio('play-and-record');ac=new(window.AudioContext||window.webkitAudioContext)();const ok=ac.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});await ok;
