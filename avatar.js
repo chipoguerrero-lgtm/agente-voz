@@ -2,13 +2,13 @@
 const Avatar=(()=>{
 const c2=document.getElementById('c2'),quieto=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let gl=null,u={},lista=false,tex=null;
-const VS='attribute vec2 a;varying vec2 p;void main(){p=vec2(a.x*.5+.5,.5-a.y*.5)*vec2(932.,1160.);gl_Position=vec4(a,0.,1.);}';
+const VS='attribute vec2 pos;varying vec2 p;void main(){p=vec2(pos.x*.5+.5,.5-pos.y*.5)*vec2(932.,1160.);gl_Position=vec4(pos,0.,1.);}';
 const FS=`precision highp float;varying vec2 p;uniform sampler2D T;uniform float t,a,b,sube,boca,ojo,giro,cerca,holo;
 // la imagen trae cuatro paneles: cabello, su silueta, rostro y su silueta
 vec4 capa(vec2 q,float f){vec2 v=(q-vec2(150.,30.))/vec2(700.,940.);if(v.x<.003||v.x>.997||v.y<.003||v.y>.997)return vec4(0.);
  vec2 k=vec2(v.x*.5,(v.y+f)*.5);float m=texture2D(T,k+vec2(.5,0.)).r;return vec4(texture2D(T,k).rgb*m,m);}
 vec4 parpado(vec4 c,vec2 q,vec2 o,vec2 r){vec2 e=(q-o)/r;if(abs(e.x)>=1.||ojo<.02)return c;float s=sqrt(1.-e.x*e.x),y0=-s,y1=mix(-s,s*.95,ojo);if(e.y<y0||e.y>y1)return c;
- vec3 piel=mix(vec3(.85,.735,.64),vec3(.915,.81,.72),smoothstep(-1.,.6,e.y));float l=smoothstep(.13,.05,y1-e.y);return vec4(mix(piel,vec3(.16,.10,.08),l)*c.a,c.a);}
+ vec3 piel=mix(vec3(.85,.735,.64),vec3(.915,.81,.72),smoothstep(-1.,.6,e.y));float l=(1.-smoothstep(.05,.13,y1-e.y));return vec4(mix(piel,vec3(.16,.10,.08),l)*c.a,c.a);}
 void main(){vec2 q=(p-vec2(466.,700.))/(.98*cerca);float s=sin(-giro),k=cos(giro);q=vec2(q.x*k-q.y*s,q.x*s+q.y*k)+vec2(500.,655.+sube);
  // cabello: raíz fija y puntas sueltas, sin cambiar el largo
  float y=clamp((q.y-30.)/940.,0.,1.),w=pow(smoothstep(.2,1.,y),1.4),lado=.62+.38*min(1.,abs(q.x-500.)/300.);
@@ -23,7 +23,7 @@ void main(){vec2 q=(p-vec2(466.,700.))/(.98*cerca);float s=sin(-giro),k=cos(giro
 function prepara(){
  gl=c2.getContext('webgl',{alpha:true,premultipliedAlpha:true});if(!gl)return false;
  const sh=(k,s)=>{const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);return o},pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,VS));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;return false}
- gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const l=gl.getAttribLocation(pr,'pos');gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
  for(const n of['t','a','b','sube','boca','ojo','giro','cerca','holo'])u[n]=gl.getUniformLocation(pr,n);return true}
 c2.addEventListener('webglcontextlost',e=>{e.preventDefault();gl=null;tex=null});c2.addEventListener('webglcontextrestored',()=>{if(img)textura(img)});
 let img=null;
@@ -36,8 +36,17 @@ const abre=blob=>new Promise((ok,mal)=>{const m=new Image(),s=URL.createObjectUR
 function sirve(m){if(Math.abs(m.naturalWidth/m.naturalHeight-1400/1880)>.01||m.naturalWidth<600)return false;
  const k=document.createElement('canvas');k.width=140;k.height=188;const g=k.getContext('2d');g.drawImage(m,0,0,140,188);const v=(x,y)=>g.getImageData(x,y,1,1).data[0];return v(72,2)<40&&v(105,20)>200&&v(105,140)>200&&v(72,184)<40}
 async function usa(blob){const m=await abre(blob);if(!sirve(m))throw Error('formato');textura(m);img=m;lista=true}
-async function carga(f){const b=new Blob([await f.arrayBuffer()],{type:f.type||'image/png'});await usa(b);await pon({tipo:b.type,datos:await b.arrayBuffer()});try{navigator.storage?.persist?.()}catch{}}
-const recupera=async()=>{try{const v=await dame();if(v){await usa(new Blob([v.datos],{type:v.tipo}));return true}}catch{}return false};
+const guarda=async b=>{try{await pon({tipo:b.type,datos:await b.arrayBuffer()});navigator.storage?.persist?.()}catch{}};
+async function carga(f){const b=new Blob([await f.arrayBuffer()],{type:f.type||'image/png'});await usa(b);await guarda(b)}
+// avatar incluido en la app, cifrado: solo se abre con el código de su dueño
+const limpio=c=>c.toLowerCase().replace(/[^a-z0-9]/g,'');
+async function abreCodigo(c){
+ const k=limpio(c);if(k.length!==16)throw Error('codigo');let r;try{r=await fetch('avatar.bin?v=1')}catch{throw Error('red')}if(!r.ok)throw Error('red');const d=await r.arrayBuffer();
+ const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),'PBKDF2',false,['deriveKey']),q=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:200000},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ let p;try{p=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},q,d.slice(28))}catch{throw Error('codigo')}
+ const b=new Blob([p],{type:'image/jpeg'});await usa(b);await guarda(b);try{localStorage.codigoAvatar=k}catch{}}
+const recupera=async()=>{try{const v=await dame();if(v){await usa(new Blob([v.datos],{type:v.tipo}));return true}}catch{}
+ try{if(localStorage.codigoAvatar){await abreCodigo(localStorage.codigoAvatar);return true}}catch{}return false};
 // péndulo del cabello
 let meta=0,golpe=0,A=0,vA=0,B=0,vB=0,G=0,Z=1,ab=0,lx=0,llega=false,activo=false;
 function pinta(t,d,e){
@@ -52,4 +61,4 @@ function mueve(e){const g=e.accelerationIncludingGravity;if(!g||g.x===null)retur
 async function sensor(on){removeEventListener('devicemotion',mueve);activo=false;meta=0;if(!on)return'apagado';
  const D=window.DeviceMotionEvent;if(!D)return'no-hay';try{if(D.requestPermission&&await D.requestPermission()!=='granted')return'sin-permiso'}catch{return'sin-permiso'}
  llega=false;addEventListener('devicemotion',mueve);await new Promise(r=>setTimeout(r,1300));if(!llega){removeEventListener('devicemotion',mueve);return'no-hay'}activo=true;return'activo'}
-return{carga,recupera,pinta,sensor,get lista(){return lista},get activo(){return activo},prueba:g=>{meta=g/38}}})();
+return{carga,abreCodigo,recupera,pinta,sensor,get lista(){return lista},get activo(){return activo},prueba:g=>{meta=g/38}}})();
