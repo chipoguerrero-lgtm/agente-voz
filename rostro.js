@@ -21,8 +21,9 @@ const FACE={oval:['Ovalada',104,108,70,149],larga:['Alargada',99,103,74,161],cor
 const EYE={almendra:['Almendra',1,1,5,-5,0],redondos:['Redondos',.9,1.28,2,1,0],rasgados:['Rasgados',1.14,.74,7,-11,0],caidos:['Caídos',1,.98,-2,8,0],grandes:['Grandes',1.18,1.34,4,-4,0],entornados:['Entornados',1.06,1,3,-3,.34]};
 const BG={violeta:['Fondo violeta','#1c0a38'],negro:['Fondo negro','#000000']},RING='#7f8bff',ROBE='#12807c',GOLD='#ffb42e';
 const facePath=([,t,c,j,h])=>{const q=c-j,m=`C${-c*1.06} -5 ${-c} 45 ${-j} 92 C${-j+q*.7} 125 ${-j*.36} ${h} 0 ${h} C${j*.36} ${h} ${j-q*.7} 125 ${j} 92 C${c} 45 ${c*1.06} -5 ${t} -60`;return `M${-t} -60 ${m} Q90 -160 0 -164 Q-90 -160 ${-t} -60Z`};
-const st={e:'neutral',h:'negro',k:'lila',f:'oval',o:'almendra',b:'violeta',s:'round',m:'tarde',v:'si',a:'si',r:'si'};
-const PARTES={h:['Cabello',HAIR],k:['Piel',SKIN],f:['Rostro',FACE],o:['Ojos',EYE]};
+const st={e:'neutral',h:'negro',k:'lila',f:'oval',o:'almendra',b:'violeta',s:'round',m:'tarde',v:'si',a:'si',r:'si',t:'holo'};
+const LUZ={holo:['Holograma'],solida:['Sólida']};
+const PARTES={h:['Cabello',HAIR],k:['Piel',SKIN],f:['Rostro',FACE],o:['Ojos',EYE],t:['Proyección',LUZ]};
 // La apariencia se guarda por duplicado (almacenamiento y cookie) y viaja en la dirección al agregar la app a inicio.
 const PREFS=(()=>{const leer=[()=>JSON.parse(localStorage.agente),()=>JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )agente=([^;]*)/)[1])),()=>JSON.parse(new URLSearchParams(location.search).get('a'))];
  for(const f of leer)try{const o=f();if(o&&typeof o==='object')return o}catch{}return{}})();
@@ -55,7 +56,7 @@ const CAP='M148 330 L133 -50 Q136 -210 0 -210 Q-136 -210 -133 -50 L-148 330 L-92
 const STR=[...TIP.map(([a,b],i)=>[`M${a+3} ${b-10} C${a*1.12} ${-130} ${a*.8} -180 ${a*.16} -206`,i%2?.13:.22]),...[106,114,122,130].flatMap((v,i)=>[-1,1].map(q=>[`M${q*(v-6)} -70 C${q*(v+3)} 40 ${q*(v+1)} 180 ${q*(v+6)} 330`,i%2?.13:.24]))];
 function draw(t){
  const p={};K.forEach((k,i)=>p[k]=cur[i]);for(const k in idl)if(k in p)p[k]+=idl[k];const W=cv.width,H=cv.height,hair=HAIR[st.h][1],[,skin,shade,lips,iris]=SKIN[st.k],day=now(),bg=st.b==='negro'?'#000000':{manana:'#3a1c72',tarde:'#1c0a38',noche:'#120624'}[day],vida=st.v==='si'&&!still,ring=RING,robe=ROBE,ey=EYE[st.o],lite=st.h==='plata'||st.h==='cobrizo',e=st.e,ink='#1d0b33';
- x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.fillStyle=bg;x.fillRect(0,0,W,H);
+ x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;x.clearRect(0,0,W,H);x.globalCompositeOperation='source-over';
  const z=W/466*(st.s==='rect'?1.12:1),amp=Math.abs(Math.sin(t*7)*.6+Math.sin(t*11.3)*.4);
  const base=(k,dx,dy,ro=0)=>{x.setTransform(z*k,0,0,z*k,W/2+dx*z,H/2+dy*z);if(ro){x.translate(0,150);x.rotate(ro);x.translate(0,-150)}};
  const shape=(d,c)=>{x.fillStyle=c;x.fill(new Path2D(d))},line=(d,c,w)=>{x.strokeStyle=c;x.lineWidth=w;x.stroke(new Path2D(d))};
@@ -123,17 +124,28 @@ function draw(t){
  for(const q of[26,19,12,6])shape(`M-122 -86 Q0 ${-196-q} 122 -86 Q0 ${-196+q} -122 -86Z`,lite?'#ffffff2c':'#d9ccff1c');
  for(const[d,o]of STR){x.globalAlpha=o;line(d,lite?'#3a1c10':'#d9ccff',1.8)}
  x.globalAlpha=1;x.restore();
- x.globalAlpha=.75;line('M-148 330 L-133 -50 Q-136 -206 0 -206 Q136 -206 133 -50 L148 330','#8a6fd0',2.2);x.globalAlpha=1;
+ x.globalAlpha=.75;line('M-148 330 L-133 -50 Q-136 -206 0 -206 Q136 -206 133 -50 L148 330',st.t==='holo'?'#8dffd6':'#8a6fd0',2.4);x.globalAlpha=1;
  brows();
  base(1,0,0);
- if(e==='dormido'){x.globalAlpha=.55;x.fillStyle=bg;x.fillRect(-300,-300,600,600)}
+ x.globalCompositeOperation='source-atop';if(e==='dormido'){x.globalAlpha=.55;x.fillStyle=bg;x.fillRect(-300,-300,600,600)}
  if(day==='noche'){x.globalAlpha=.3;x.fillStyle=bg;x.fillRect(-300,-300,600,600)}
  if(day==='manana'){x.globalAlpha=.4;x.globalCompositeOperation='soft-light';x.fillStyle='#fff0c8';x.fillRect(-300,-300,600,600);x.globalCompositeOperation='source-over'}
+ x.globalCompositeOperation='source-over';
  // anillo de estado
  const R=st.s==='rect'?172:220;x.fillStyle=x.strokeStyle=ring;
  if(e==='escuchando')for(let i=0;i<48;i++){const a=i/48*6.2832,l=4+17*Math.abs(Math.sin(t*4+i*.9)*Math.sin(t*2.3+i*.37));x.globalAlpha=.9;x.lineWidth=5;x.beginPath();x.moveTo(Math.cos(a)*R,Math.sin(a)*R);x.lineTo(Math.cos(a)*(R-l),Math.sin(a)*(R-l));x.stroke()}
  if(e==='pensando')for(let i=0;i<7;i++){const a=t*2.4-i*.16-1;x.globalAlpha=1-i*.13;x.beginPath();x.arc(Math.cos(a)*(R-6),Math.sin(a)*(R-6),9-i*.9,0,7);x.fill()}
+ if(st.t==='holo')holograma(t);
 }
+// proyección: velo de luz, líneas de barrido que la dejan translúcida y un leve desajuste ocasional
+function holograma(t){
+ const W=cv.width,H=cv.height;x.setTransform(1,0,0,1,0,0);x.globalAlpha=1;
+ x.globalCompositeOperation='source-atop';const v=x.createLinearGradient(0,0,0,H);v.addColorStop(0,'#8dffd62e');v.addColorStop(.55,'#8dffd61c');v.addColorStop(1,'#8dffd68a');x.fillStyle=v;x.fillRect(0,0,W,H);
+ const b=((t*.16)%1.4-.2)*H,f=x.createLinearGradient(0,b-70,0,b+70);f.addColorStop(0,'#d8fff200');f.addColorStop(.5,'#d8fff238');f.addColorStop(1,'#d8fff200');x.fillStyle=f;x.fillRect(0,b-70,W,140);
+ x.globalCompositeOperation='destination-out';x.fillStyle='#0000004d';const d=still?0:(t*14)%9;for(let y=d-9;y<H;y+=9)x.fillRect(0,y,W,3);
+ x.globalCompositeOperation='source-over';
+ const c=t%11;if(!still&&c<.16){const y=H*(.2+.5*((Math.floor(t/11)*.37)%1)),h=H*.06;x.globalAlpha=.5;x.drawImage(cv,0,y,W,h,14,y,W,h)}
+ x.globalAlpha=1}
 function loop(ms){const t=ms/1000,d=Math.min(.05,t-last);last=t;const q=1-Math.exp(-d*11);
  E[st.e][2].forEach((v,i)=>cur[i]+=(v-cur[i])*q);
  if(t>next&&st.e!=='dormido'){const a=(t-next)/.17;blink=a<1?Math.sin(a*Math.PI):0;if(a>=1)next=t+2+Math.random()*4}else blink=0;

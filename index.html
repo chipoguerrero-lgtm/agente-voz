@@ -1,38 +1,46 @@
 <!DOCTYPE html>
 <html lang="es-MX"><head><meta charset="utf-8"><title>Alethia</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="robots" content="noindex"><meta name="theme-color" content="#1c0a38">
+<meta name="robots" content="noindex"><meta name="theme-color" content="#04102b">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Alethia"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icono-180.png">
 <style>
-:root{color-scheme:dark;--bg:#1c0a38;--ink:#f3ebff;--soft:#3b2168;--pink:#e0508f}
+:root{color-scheme:dark;--bg:#04102b;--ink:#e6f1ff;--soft:#0d2a5cd9;--pink:#8fc2ff}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 14px);-webkit-user-select:none;user-select:none}
 #c{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain;-webkit-mask:linear-gradient(#000 84%,#0000 99%);mask:linear-gradient(#000 84%,#0000 99%)}
-#txt{min-height:76px;max-height:27vh;overflow-y:auto;margin:4px 0 12px;text-align:center;max-width:34em;-webkit-user-select:text;user-select:text}
+#tablero{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
+button,input,select{border:1px solid #8fc2ff66!important;border-radius:8px!important}
+#txt{border:1px solid #8fc2ff55;border-radius:8px;background:#04102bd9;padding:10px 14px;width:100%;min-height:64px;max-height:27vh;overflow-y:auto;margin:4px 0 12px;text-align:center;max-width:440px;-webkit-user-select:text;user-select:text}
 button,input,select{font:inherit;color:inherit;border:0;border-radius:14px;background:var(--soft);min-height:48px;padding:10px 16px}
 .fila{display:flex;gap:8px;width:100%;max-width:440px;margin-top:8px}.fila>*{flex:1}
-#hablar{background:var(--pink);color:#1d0b33;font-weight:650;min-height:58px;font-size:19px}#hablar[data-on]{background:#7f8bff}
+#hablar{background:var(--pink);color:#04102b;font-weight:650;min-height:58px;font-size:19px}#hablar[data-on]{background:#63e6a0}
 [hidden]{display:none!important}#filaoir:has([hidden]){display:none}.chico{flex:none!important}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
-dialog{border:0;border-radius:22px;background:#2a1250;color:var(--ink);width:min(92vw,440px);max-height:86vh;overflow:auto;padding:20px}dialog::backdrop{background:#0009}
+dialog{border:0;border-radius:22px;background:#0a1f47;border:1px solid #8fc2ff88!important;color:var(--ink);width:min(92vw,440px);max-height:86vh;overflow:auto;padding:20px}dialog::backdrop{background:#0009}
 h2{font-size:20px;margin:0 0 12px}label{display:grid;gap:4px;margin:0 0 10px}select{width:100%}
 ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff22}li b{text-align:right;font-weight:600}
 .n{font-size:15px;opacity:.85}
-#modos button{padding:8px 2px;font-size:15px;min-height:44px}#modos button[aria-pressed=true]{background:#7f8bff;color:#1d0b33;font-weight:600}#modos{gap:6px;margin:0 0 4px}
+body.holo #c{opacity:.84;-webkit-mask:linear-gradient(#000 58%,#0000 97%);mask:linear-gradient(#000 58%,#0000 97%)}
+#modos button{padding:8px 2px;font-size:15px;min-height:44px}#modos button[aria-pressed=true]{background:#dcecff;color:#04102b;font-weight:600}#modos{gap:6px;margin:0 0 4px}
+#mas{background:none;border:0!important;min-height:44px;width:100%;max-width:440px;margin-top:4px;font-size:15px;color:#bcd9ff}#cajon{width:100%;max-width:440px}#cajon .fila:first-child{margin-top:0}
 </style></head><body>
 <canvas id="c" role="img" aria-label="Rostro del agente"></canvas>
 <div id="txt" aria-live="polite">Toca «Comenzar» con el volumen arriba.</div>
 <div class="fila" id="modos" role="group" aria-label="Modo"></div>
 <div class="fila"><button id="hablar">Comenzar</button></div>
+<button id="mas" aria-expanded="false" aria-controls="cajon">Más opciones ▴</button>
+<div id="cajon" hidden>
 <div class="fila" id="filaoir"><button id="oir" hidden>Oír respuesta</button></div>
 <form class="fila" id="f"><input id="escribe" autocomplete="off" enterkeyhint="send" placeholder="O escribe aquí" maxlength="2000" aria-label="Escribe tu mensaje"><button class="chico">Enviar</button></form>
 <div class="fila"><button id="nueva">Nueva</button><button id="copia">Copiar</button><button id="baj">Ajustes</button></div>
+</div>
 
 <dialog id="res"><h2>Diagnóstico</h2><ul id="lista"></ul><div class="fila"><button id="mic">Probar micrófono (4 s)</button></div><p class="n" id="nivel">Toca y habla: mide si entra sonido, sin convertirlo en texto.</p><p class="n">¿Oíste la voz del agente?</p><div class="fila"><button data-oi="Sí">Sí</button><button data-oi="No">No</button></div><div class="fila"><button id="copiar">Copiar resultados</button><button data-cerrar>Cerrar</button></div></dialog>
 <dialog id="aj"><h2>Ajustes</h2><label>Clave de acceso<input id="clave" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div class="fila" style="margin:0 0 12px"><button id="ver" aria-pressed="false">Mostrar clave</button></div><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. El texto pasa por tu servidor y por Claude para responderte. La conversación se borra al cerrar la app o al pulsar Nueva.</p><div class="fila"><button id="bres">Diagnóstico</button></div><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
-<script src="rostro.js?v=4"></script>
+<script src="rostro.js?v=8"></script>
 <script>
+const dato={quedan:null,seg:null};
 const $=i=>document.getElementById(i),di=t=>$('txt').textContent=t;
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,tts=window.speechSynthesis;
 const instalada=()=>navigator.standalone===true||matchMedia('(display-mode:standalone)').matches;
@@ -63,7 +71,7 @@ function decir(t,g='hablando',directo=false){
   tts.resume();tts.speak(u);
   espera=setTimeout(()=>{if(n!==turno||empezo)return;tts.cancel();
    if(vez<3)setTimeout(()=>habla(vez+1),250);
-   else{R.voz='No empezó sola';anota('muda');fin();$('oir').focus()}},1800)};
+   else{R.voz='No empezó sola';anota('muda');fin();cajon(true);$('oir').focus()}},1800)};
  tope=setTimeout(fin,est*1800+9000);
  if(tts.speaking||tts.pending){tts.cancel();if(directo)habla(1);else setTimeout(()=>habla(1),250)}else habla(1)}
 
@@ -72,7 +80,7 @@ const boton=(t,on)=>{$('hablar').textContent=t;$('hablar').toggleAttribute('data
 const POR={'not-allowed':'El iPhone no dio permiso para el micrófono.','service-not-allowed':'El dictado no está permitido aquí. Revisa que Dictado esté activado en Ajustes › General › Teclado.','no-speech':'No te oí. Toca y vuelve a intentarlo.','audio-capture':'No encontré el micrófono.','sin-arranque':'El dictado no arrancó. Toca Hablar otra vez: probaré de otro modo.','network':'El dictado necesita internet y no hubo conexión.'};
 function escuchar(){
  pide?.abort();pide=null;
- if(!Rec){R.error='Sin reconocimiento de voz';di('Aquí no está disponible la voz a texto. Usa el cuadro de abajo con el micrófono del teclado.');$('escribe').focus();return}
+ if(!Rec){R.error='Sin reconocimiento de voz';di('Aquí no está disponible la voz a texto. Usa el cuadro de abajo con el micrófono del teclado.');cajon(true);$('escribe').focus();return}
  ++turno;$('oir').hidden=true;if(tts?.speaking||tts?.pending)tts.cancel();sp=null;
  // Los intentos alternan dos modos: en algunos iPhone solo funciona uno.
  const largo=intento++%2===1,t00=performance.now(),nota=t=>{diario.push(((performance.now()-t00)/1000).toFixed(1)+'s '+t);diario=diario.slice(-24)};
@@ -101,19 +109,22 @@ const FALLAS={clave:'Esa clave no coincide. Revísala en Ajustes.','muchos-inten
 async function responder(t){
  const pedido=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').match(/^(?:cambia(?:r)? a(?:l)? |pasa(?:mos)? a(?:l)? |activa (?:el )?)?modo (?:de )?(filosofia|sinodal|clase|ideas)[.!]?$/);
  if(pedido)return cambia(pedido[1]);
- if(!leeClave()){decir('Me falta tu clave de acceso. Escríbela en Ajustes.','dudoso');return}
+ if(!leeClave()){cajon(true);decir('Me falta tu clave de acceso. Escríbela en Ajustes.','dudoso');return}
  const n=++turno,c=pide=new AbortController(),reloj=setTimeout(()=>c.abort('lento'),32000);audio('playback');gesto('pensando');$('oir').hidden=true;
- const envio=[...charla,{role:'user',content:t.slice(0,2000)}].slice(-16);let d;
+ const ini=performance.now(),envio=[...charla,{role:'user',content:t.slice(0,2000)}].slice(-16);let d;
  try{const r=await fetch(SERVIDOR,{method:'POST',signal:c.signal,headers:{'content-type':'application/json',authorization:'Bearer '+encodeURIComponent(leeClave())},body:JSON.stringify({modo,historial:envio})});d=await r.json();if(!r.ok&&!d.error)d={error:'claude'}}
  catch(e){d={error:c.signal.reason==='lento'?'lento':'red'}}
  clearTimeout(reloj);if(n!==turno)return;pide=null;
  if(d.error||!d.texto){R.error='Servidor: '+(d.error||'vacío');decir(FALLAS[d.error]||'No pude conectar con mi servidor. Revisa tu internet o si ya está actualizado en Cloudflare.','dudoso');return}
+ dato.seg=(performance.now()-ini)/1000;dato.quedan=d.restantes??null;
  charla=[...envio,{role:'assistant',content:d.texto}];
  decir(d.texto,d.gesto==='neutral'?'hablando':d.gesto);const m=turno;setTimeout(()=>{if(m===turno&&sp)gesto('hablando')},1800);
  if(d.restantes===10)$('estado').textContent='Quedan 10 mensajes hoy.'}
 pintaModos();
 
-$('hablar').onclick=()=>{if(!listo){listo=true;boton('Hablar');decir(leeClave()?'Hola, soy Alethia. '+MODOS[modo][1].replace(/^Modo/,'Estamos en modo'):'Hola, soy Alethia. Antes de conversar, escribe tu clave en Ajustes.','alegre')}else if(rec)rec.stop();else escuchar()};
+const cajon=v=>{$('cajon').hidden=!v;$('mas').setAttribute('aria-expanded',v);$('mas').textContent=v?'Menos opciones ▾':'Más opciones ▴'};
+$('mas').onclick=()=>cajon($('cajon').hidden);
+$('hablar').onclick=()=>{if(!listo){listo=true;if(!leeClave())cajon(true);boton('Hablar');decir(leeClave()?'Hola, soy Alethia. '+MODOS[modo][1].replace(/^Modo/,'Estamos en modo'):'Hola, soy Alethia. Antes de conversar, escribe tu clave en Ajustes.','alegre')}else if(rec)rec.stop();else escuchar()};
 $('f').onsubmit=e=>{e.preventDefault();const t=$('escribe').value.trim();if(!t)return;calla();listo=true;boton('Hablar');$('escribe').value='';$('escribe').blur();if(tts?.speaking||tts?.pending)tts.cancel();sp=null;di('«'+t+'»');responder(t)};
 $('nueva').onclick=()=>{calla();charla=[];listo=true;boton('Hablar');decir('Empezamos de nuevo. '+MODOS[modo][1])};
 $('copia').onclick=async()=>{const b=$('copia');if(!charla.length)b.textContent='Vacía';else try{await navigator.clipboard.writeText('Alethia · '+MODOS[modo][0]+'\n\n'+charla.map(m=>(m.role==='user'?'Yo: ':'Alethia: ')+m.content).join('\n\n'));b.textContent='Copiada'}catch{b.textContent='Error'}setTimeout(()=>b.textContent='Copiar',1800)};
@@ -129,7 +140,7 @@ const pinta=()=>$('lista').replaceChildren(...FILAS.map(([a,k])=>{const l=docume
 $('bres').onclick=()=>{$('aj').close();pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>{R.oida=b.dataset.oi;pinta()});
-$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 6\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
+$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 8\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
 // mide el volumen que entra, sin grabar ni enviar nada
 $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true;if(rec){const x=rec;rec=null;x.abort();boton('Hablar')}++turno;tts?.cancel();sp=null;gesto('neutral');let s,ac;
  try{audio('play-and-record');ac=new(window.AudioContext||window.webkitAudioContext)();const ok=ac.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});await ok;
@@ -142,6 +153,8 @@ $('voz').onchange=()=>{voz=tts.getVoices().find(v=>v.voiceURI===$('voz').value)|
 const aviso=ok=>{$('estado').textContent=ok?'Guardado en este iPhone.':'No se pudo guardar. Si es navegación privada, abre la página en una pestaña normal.'};
 $('guardar').onclick=()=>aviso(guardar());
 $('probar').onclick=()=>{listo=true;boton('Hablar');decir('Así sueno con esta voz. ¿Te gusta?')};
-for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}s.onchange=()=>{st[k]=s.value;aviso(guardar())};l.append(n,s);$('partes').append(l)}
+const luz=()=>document.body.classList.toggle('holo',st.t==='holo');luz();
+for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}s.onchange=()=>{st[k]=s.value;luz();aviso(guardar())};l.append(n,s);$('partes').append(l)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){rec?.stop();tts?.cancel()}});
-</script></body></html>
+</script>
+<script src="tablero.js?v=8"></script></body></html>
