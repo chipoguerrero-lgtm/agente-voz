@@ -23,8 +23,17 @@ const BG={violeta:['Fondo violeta','#1c0a38'],negro:['Fondo negro','#000000']},R
 const facePath=([,t,c,j,h])=>{const q=c-j,m=`C${-c*1.06} -5 ${-c} 45 ${-j} 92 C${-j+q*.7} 125 ${-j*.36} ${h} 0 ${h} C${j*.36} ${h} ${j-q*.7} 125 ${j} 92 C${c} 45 ${c*1.06} -5 ${t} -60`;return `M${-t} -60 ${m} Q90 -160 0 -164 Q-90 -160 ${-t} -60Z`};
 const st={e:'neutral',h:'negro',k:'lila',f:'oval',o:'almendra',b:'violeta',s:'round',m:'tarde',v:'si',a:'si',r:'si'};
 const PARTES={h:['Cabello',HAIR],k:['Piel',SKIN],f:['Rostro',FACE],o:['Ojos',EYE]};
-try{const o=JSON.parse(localStorage.agente||'{}');for(const k in PARTES)if(Object.hasOwn(PARTES[k][1],o[k]))st[k]=o[k]}catch{}
-const guardar=()=>{try{localStorage.agente=JSON.stringify({h:st.h,k:st.k,f:st.f,o:st.o})}catch{}if(still)draw(0)};
+// La apariencia se guarda por duplicado (almacenamiento y cookie) y viaja en la dirección al agregar la app a inicio.
+const PREFS=(()=>{const leer=[()=>JSON.parse(localStorage.agente),()=>JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )agente=([^;]*)/)[1])),()=>JSON.parse(new URLSearchParams(location.search).get('a'))];
+ for(const f of leer)try{const o=f();if(o&&typeof o==='object')return o}catch{}return{}})();
+for(const k in PARTES)if(Object.hasOwn(PARTES[k][1],PREFS[k]))st[k]=PREFS[k];
+function guardar(){
+ for(const k in PARTES)PREFS[k]=st[k];const t=JSON.stringify(PREFS);let ok=false;
+ try{localStorage.agente=t;ok=localStorage.agente===t}catch{}
+ try{document.cookie='agente='+encodeURIComponent(t)+'; max-age=34560000; path='+location.pathname.replace(/[^/]*$/,'')+'; SameSite=Lax';ok=ok||document.cookie.includes('agente=')}catch{}
+ try{history.replaceState(null,'','?a='+encodeURIComponent(t))}catch{}
+ try{navigator.storage?.persist?.()}catch{}
+ if(still)draw(0);return ok}
 let cur=[...E.neutral[2]],px=0,py=0,blink=0,next=2,last=0,t0=0;const run=[];
 function gesto(k){t0=last;st.e=k;if(still){cur=[...E[k][2]];draw(0)}}
 // presencia: miradas y microgestos en reposo, inclinación al escuchar, habla con ritmo

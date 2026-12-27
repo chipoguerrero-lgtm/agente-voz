@@ -28,8 +28,8 @@ ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-betw
 <div class="fila"><button id="bres">Resultados</button><button id="baj">Ajustes</button></div>
 
 <dialog id="res"><h2>Resultados de la prueba</h2><ul id="lista"></ul><div class="fila"><button id="mic">Probar micrófono (4 s)</button></div><p class="n" id="nivel">Toca y habla: mide si entra sonido, sin convertirlo en texto.</p><p class="n">¿Oíste la voz del agente?</p><div class="fila"><button data-oi="Sí">Sí</button><button data-oi="No">No</button></div><div class="fila"><button id="copiar">Copiar resultados</button><button data-cerrar>Cerrar</button></div></dialog>
-<dialog id="aj"><h2>Ajustes</h2><label>Voz<select id="voz"></select></label><div id="partes"></div><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. Esta página no guarda ni envía lo que dices.</p><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
-<script src="rostro.js"></script>
+<dialog id="aj"><h2>Ajustes</h2><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. Esta página no guarda lo que dices.</p><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
+<script src="rostro.js?v=4"></script>
 <script>
 const $=i=>document.getElementById(i),di=t=>$('txt').textContent=t;
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition,tts=window.speechSynthesis;
@@ -40,7 +40,7 @@ let intento=0,diario=[],listo=false,rec=null,voz=null,turno=0;
 // --- voz del agente ---
 function voces(){const v=(tts?.getVoices()||[]).filter(v=>/^es/i.test(v.lang));if(!v.length)return;
  v.sort((a,b)=>(/MX/i.test(b.lang)-/MX/i.test(a.lang))||(/premium|enhanced|mejorada/i.test(b.name)-/premium|enhanced|mejorada/i.test(a.name)));
- let g='';try{g=localStorage.voz||''}catch{}voz=v.find(o=>o.voiceURI===g)||v[0];
+ let g=PREFS.voz||'';voz=v.find(o=>o.voiceURI===g)||v[0];
  $('voz').replaceChildren(...v.map(o=>{const p=new Option(o.name+' ('+o.lang+')',o.voiceURI);p.selected=o===voz;return p}))}
 voces();tts?.addEventListener?.('voiceschanged',voces);
 const audio=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch{}};
@@ -100,7 +100,7 @@ const pinta=()=>$('lista').replaceChildren(...FILAS.map(([a,k])=>{const l=docume
 $('bres').onclick=()=>{pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>{R.oida=b.dataset.oi;pinta()});
-$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 3\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
+$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 4\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
 // mide el volumen que entra, sin grabar ni enviar nada
 $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true;if(rec){const x=rec;rec=null;x.abort();boton('Hablar')}++turno;tts?.cancel();sp=null;gesto('neutral');let s,ac;
  try{audio('play-and-record');ac=new(window.AudioContext||window.webkitAudioContext)();const ok=ac.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});await ok;
@@ -109,8 +109,10 @@ $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true
   R.mic=max>.03?'Entra sonido ('+Math.round(max*100)+'%)':'Permiso sí, pero sin sonido ('+Math.round(max*100)+'%)'}
  catch(e){R.mic='Falló: '+e.name}
  s?.getTracks().forEach(t=>t.stop());ac?.close();audio('auto');b.disabled=false;$('nivel').textContent=R.mic;pinta()};
-$('voz').onchange=()=>{voz=tts.getVoices().find(v=>v.voiceURI===$('voz').value)||voz;try{localStorage.voz=voz.voiceURI}catch{}};
+$('voz').onchange=()=>{voz=tts.getVoices().find(v=>v.voiceURI===$('voz').value)||voz;PREFS.voz=voz.voiceURI;aviso(guardar())};
+const aviso=ok=>{$('estado').textContent=ok?'Guardado en este iPhone.':'No se pudo guardar. Si es navegación privada, abre la página en una pestaña normal.'};
+$('guardar').onclick=()=>aviso(guardar());
 $('probar').onclick=()=>{listo=true;boton('Hablar');decir('Así sueno con esta voz. ¿Te gusta?')};
-for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}s.onchange=()=>{st[k]=s.value;guardar()};l.append(n,s);$('partes').append(l)}
+for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}s.onchange=()=>{st[k]=s.value;aviso(guardar())};l.append(n,s);$('partes').append(l)}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){rec?.stop();tts?.cancel()}});
 </script></body></html>
