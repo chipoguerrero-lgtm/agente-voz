@@ -8,7 +8,8 @@
 :root{color-scheme:dark;--bg:#04102b;--ink:#e6f1ff;--soft:#0d2a5cd9;--pink:#8fc2ff}
 *{box-sizing:border-box;min-width:0}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 -apple-system,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 16px calc(env(safe-area-inset-bottom) + 14px);-webkit-user-select:none;user-select:none}
-#c{flex:1 1 0;min-height:0;max-width:100%;object-fit:contain;-webkit-mask:linear-gradient(#000 84%,#0000 99%);mask:linear-gradient(#000 84%,#0000 99%)}
+#escena{flex:1 1 0;min-height:0;width:100%;position:relative}#c2{visibility:hidden}.propio #c{visibility:hidden}.propio #c2{visibility:visible}.propio .solo{display:none!important}
+#c,#c2{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-mask:linear-gradient(#000 84%,#0000 99%);mask:linear-gradient(#000 84%,#0000 99%)}
 #tablero{position:fixed;inset:0;width:100%;height:100%;z-index:-1}
 button,input,select{border:1px solid #8fc2ff66!important;border-radius:8px!important}
 #txt{border:1px solid #8fc2ff55;border-radius:8px;background:#04102bd9;padding:10px 14px;width:100%;min-height:64px;max-height:27vh;overflow-y:auto;margin:4px 0 12px;text-align:center;max-width:440px;-webkit-user-select:text;user-select:text}
@@ -21,11 +22,12 @@ dialog{border:0;border-radius:22px;background:#0a1f47;border:1px solid #8fc2ff88
 h2{font-size:20px;margin:0 0 12px}label{display:grid;gap:4px;margin:0 0 10px}select{width:100%}
 ul{list-style:none;margin:0;padding:0}li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff22}li b{text-align:right;font-weight:600}
 .n{font-size:15px;opacity:.85}
+body.holo #c2{opacity:.92}
 body.holo #c{opacity:.84;-webkit-mask:linear-gradient(#000 58%,#0000 97%);mask:linear-gradient(#000 58%,#0000 97%)}
 #modos button{padding:8px 2px;font-size:15px;min-height:44px}#modos button[aria-pressed=true]{background:#dcecff;color:#04102b;font-weight:600}#modos{gap:6px;margin:0 0 4px}
 #mas{background:none;border:0!important;min-height:44px;width:100%;max-width:440px;margin-top:4px;font-size:15px;color:#bcd9ff}#cajon{width:100%;max-width:440px}#cajon .fila:first-child{margin-top:0}
 </style></head><body>
-<canvas id="c" role="img" aria-label="Rostro del agente"></canvas>
+<div id="escena"><canvas id="c" role="img" aria-label="Rostro del agente"></canvas><canvas id="c2" width="932" height="1160" role="img" aria-label="Mi avatar"></canvas></div>
 <div id="txt" aria-live="polite">Toca «Comenzar» con el volumen arriba.</div>
 <div class="fila" id="modos" role="group" aria-label="Modo"></div>
 <div class="fila"><button id="hablar">Comenzar</button></div>
@@ -37,8 +39,9 @@ body.holo #c{opacity:.84;-webkit-mask:linear-gradient(#000 58%,#0000 97%);mask:l
 </div>
 
 <dialog id="res"><h2>Diagnóstico</h2><ul id="lista"></ul><div class="fila"><button id="mic">Probar micrófono (4 s)</button></div><p class="n" id="nivel">Toca y habla: mide si entra sonido, sin convertirlo en texto.</p><p class="n">¿Oíste la voz del agente?</p><div class="fila"><button data-oi="Sí">Sí</button><button data-oi="No">No</button></div><div class="fila"><button id="copiar">Copiar resultados</button><button data-cerrar>Cerrar</button></div></dialog>
-<dialog id="aj"><h2>Ajustes</h2><label>Clave de acceso<input id="clave" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div class="fila" style="margin:0 0 12px"><button id="ver" aria-pressed="false">Mostrar clave</button></div><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. El texto pasa por tu servidor y por Claude para responderte. La conversación se borra al cerrar la app o al pulsar Nueva.</p><div class="fila"><button id="bres">Diagnóstico</button></div><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
-<script src="rostro.js?v=8"></script>
+<dialog id="aj"><h2>Ajustes</h2><label>Clave de acceso<input id="clave" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label><div class="fila" style="margin:0 0 12px"><button id="ver" aria-pressed="false">Mostrar clave</button></div><label>Voz<select id="voz"></select></label><div id="partes"></div><div class="fila" style="margin:0 0 8px"><button id="cargar">Cargar imagen de mi avatar</button></div><input id="archivo" type="file" accept="image/*" hidden><div class="fila" id="filamov" style="margin:0 0 8px"><button id="mov" aria-pressed="false">Mover cabello con el iPhone: no</button></div><div class="fila"><button id="guardar">Guardar apariencia</button></div><p class="n" id="estado" aria-live="polite">Cada cambio se guarda solo.</p><p class="n">Tu voz la convierte en texto el servicio de dictado de Apple. El texto pasa por tu servidor y por Claude para responderte. La conversación se borra al cerrar la app o al pulsar Nueva.</p><div class="fila"><button id="bres">Diagnóstico</button></div><div class="fila"><button id="probar">Probar voz</button><button data-cerrar>Cerrar</button></div></dialog>
+<script src="avatar.js?v=9"></script>
+<script src="rostro.js?v=9"></script>
 <script>
 const dato={quedan:null,seg:null};
 const $=i=>document.getElementById(i),di=t=>$('txt').textContent=t;
@@ -124,7 +127,7 @@ pintaModos();
 
 const cajon=v=>{$('cajon').hidden=!v;$('mas').setAttribute('aria-expanded',v);$('mas').textContent=v?'Menos opciones ▾':'Más opciones ▴'};
 $('mas').onclick=()=>cajon($('cajon').hidden);
-$('hablar').onclick=()=>{if(!listo){listo=true;if(!leeClave())cajon(true);boton('Hablar');decir(leeClave()?'Hola, soy Alethia. '+MODOS[modo][1].replace(/^Modo/,'Estamos en modo'):'Hola, soy Alethia. Antes de conversar, escribe tu clave en Ajustes.','alegre')}else if(rec)rec.stop();else escuchar()};
+$('hablar').onclick=()=>{if(!listo&&PREFS.mov==='si'&&st.p==='propio')Avatar.sensor(true).then(muestraMov);if(!listo){listo=true;if(!leeClave())cajon(true);boton('Hablar');decir(leeClave()?'Hola, soy Alethia. '+MODOS[modo][1].replace(/^Modo/,'Estamos en modo'):'Hola, soy Alethia. Antes de conversar, escribe tu clave en Ajustes.','alegre')}else if(rec)rec.stop();else escuchar()};
 $('f').onsubmit=e=>{e.preventDefault();const t=$('escribe').value.trim();if(!t)return;calla();listo=true;boton('Hablar');$('escribe').value='';$('escribe').blur();if(tts?.speaking||tts?.pending)tts.cancel();sp=null;di('«'+t+'»');responder(t)};
 $('nueva').onclick=()=>{calla();charla=[];listo=true;boton('Hablar');decir('Empezamos de nuevo. '+MODOS[modo][1])};
 $('copia').onclick=async()=>{const b=$('copia');if(!charla.length)b.textContent='Vacía';else try{await navigator.clipboard.writeText('Alethia · '+MODOS[modo][0]+'\n\n'+charla.map(m=>(m.role==='user'?'Yo: ':'Alethia: ')+m.content).join('\n\n'));b.textContent='Copiada'}catch{b.textContent='Error'}setTimeout(()=>b.textContent='Copiar',1800)};
@@ -140,7 +143,7 @@ const pinta=()=>$('lista').replaceChildren(...FILAS.map(([a,k])=>{const l=docume
 $('bres').onclick=()=>{$('aj').close();pinta();$('res').showModal()};$('baj').onclick=()=>{voces();$('aj').showModal()};
 document.querySelectorAll('[data-cerrar]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
 document.querySelectorAll('[data-oi]').forEach(b=>b.onclick=()=>{R.oida=b.dataset.oi;pinta()});
-$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 8\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
+$('copiar').onclick=async()=>{const v=(navigator.userAgent.match(/Version\/[\d.]+/)||['sin dato'])[0];try{await navigator.clipboard.writeText('Prueba de voz\n'+FILAS.map(([a,k])=>a+': '+R[k]).join('\n')+'\nVersión: 9\nEventos:\n'+(diario.join('\n')||'ninguno')+'\nSafari: '+v+'\nVoz: '+(voz?.name||'ninguna'));$('copiar').textContent='Copiado'}catch{$('copiar').textContent='No se pudo copiar'}setTimeout(()=>$('copiar').textContent='Copiar resultados',2500)};
 // mide el volumen que entra, sin grabar ni enviar nada
 $('mic').onclick=async()=>{const b=$('mic');if(b.disabled)return;b.disabled=true;if(rec){const x=rec;rec=null;x.abort();boton('Hablar')}++turno;tts?.cancel();sp=null;gesto('neutral');let s,ac;
  try{audio('play-and-record');ac=new(window.AudioContext||window.webkitAudioContext)();const ok=ac.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});await ok;
@@ -153,8 +156,16 @@ $('voz').onchange=()=>{voz=tts.getVoices().find(v=>v.voiceURI===$('voz').value)|
 const aviso=ok=>{$('estado').textContent=ok?'Guardado en este iPhone.':'No se pudo guardar. Si es navegación privada, abre la página en una pestaña normal.'};
 $('guardar').onclick=()=>aviso(guardar());
 $('probar').onclick=()=>{listo=true;boton('Hablar');decir('Así sueno con esta voz. ¿Te gusta?')};
-const luz=()=>document.body.classList.toggle('holo',st.t==='holo');luz();
-for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}s.onchange=()=>{st[k]=s.value;luz();aviso(guardar())};l.append(n,s);$('partes').append(l)}
+const luz=()=>{const y=st.p==='propio'&&Avatar.lista;document.body.classList.toggle('holo',st.t==='holo');document.body.classList.toggle('propio',y);$('filamov').hidden=!y;if($('p-p'))$('p-p').value=y?'propio':'alethia'};luz();
+for(const[k,[n,o]]of Object.entries(PARTES)){const l=document.createElement('label'),s=document.createElement('select');s.id='p-'+k;for(const i in o){const p=new Option(o[i][0],i);p.selected=st[k]===i;s.append(p)}if('hkfo'.includes(k))l.className='solo';s.onchange=()=>{if(k==='p'&&s.value==='propio'&&!Avatar.lista){s.value='alethia';$('estado').textContent='Primero carga la imagen de tu avatar.';return}st[k]=s.value;luz();aviso(guardar())};l.append(n,s);$('partes').append(l)}
+// segundo personaje: se queda en este teléfono, nunca se sube
+$('cargar').onclick=()=>$('archivo').click();
+$('archivo').onchange=async()=>{const f=$('archivo').files[0];$('archivo').value='';if(!f)return;$('estado').textContent='Cargando…';
+ try{await Avatar.carga(f);st.p='propio';luz();guardar();$('estado').textContent='Listo: tu avatar es el personaje principal. Se guardó solo en este iPhone.'}
+ catch(e){$('estado').textContent=e.message==='formato'?'Esa no es la imagen preparada. Elige mi_avatar_para_alethia.':'No pude guardar la imagen en este iPhone.';luz()}};
+const muestraMov=()=>{$('mov').textContent='Mover cabello con el iPhone: '+(Avatar.activo?'sí':'no');$('mov').setAttribute('aria-pressed',Avatar.activo)};
+$('mov').onclick=async()=>{const q=!Avatar.activo,r=await Avatar.sensor(q);PREFS.mov=q&&r==='activo'?'si':'no';guardar();muestraMov();$('estado').textContent={activo:'Listo. Inclina el iPhone hacia los lados.',apagado:'Movimiento apagado.','sin-permiso':'El iPhone no dio permiso para usar el movimiento.','no-hay':'Aquí no llega el sensor de movimiento.'}[r]};
+Avatar.recupera().then(luz);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){rec?.stop();tts?.cancel()}});
 </script>
-<script src="tablero.js?v=8"></script></body></html>
+<script src="tablero.js?v=9"></script></body></html>

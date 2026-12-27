@@ -21,9 +21,10 @@ const FACE={oval:['Ovalada',104,108,70,149],larga:['Alargada',99,103,74,161],cor
 const EYE={almendra:['Almendra',1,1,5,-5,0],redondos:['Redondos',.9,1.28,2,1,0],rasgados:['Rasgados',1.14,.74,7,-11,0],caidos:['Caídos',1,.98,-2,8,0],grandes:['Grandes',1.18,1.34,4,-4,0],entornados:['Entornados',1.06,1,3,-3,.34]};
 const BG={violeta:['Fondo violeta','#1c0a38'],negro:['Fondo negro','#000000']},RING='#7f8bff',ROBE='#12807c',GOLD='#ffb42e';
 const facePath=([,t,c,j,h])=>{const q=c-j,m=`C${-c*1.06} -5 ${-c} 45 ${-j} 92 C${-j+q*.7} 125 ${-j*.36} ${h} 0 ${h} C${j*.36} ${h} ${j-q*.7} 125 ${j} 92 C${c} 45 ${c*1.06} -5 ${t} -60`;return `M${-t} -60 ${m} Q90 -160 0 -164 Q-90 -160 ${-t} -60Z`};
-const st={e:'neutral',h:'negro',k:'lila',f:'oval',o:'almendra',b:'violeta',s:'round',m:'tarde',v:'si',a:'si',r:'si',t:'holo'};
+const st={e:'neutral',h:'negro',k:'lila',f:'oval',o:'almendra',b:'violeta',s:'round',m:'tarde',v:'si',a:'si',r:'si',t:'holo',p:'alethia'};
 const LUZ={holo:['Holograma'],solida:['Sólida']};
-const PARTES={h:['Cabello',HAIR],k:['Piel',SKIN],f:['Rostro',FACE],o:['Ojos',EYE],t:['Proyección',LUZ]};
+const QUIEN={alethia:['Alethia'],propio:['Mi avatar']};
+const PARTES={p:['Personaje',QUIEN],h:['Cabello',HAIR],k:['Piel',SKIN],f:['Rostro',FACE],o:['Ojos',EYE],t:['Proyección',LUZ]};
 // La apariencia se guarda por duplicado (almacenamiento y cookie) y viaja en la dirección al agregar la app a inicio.
 const PREFS=(()=>{const leer=[()=>JSON.parse(localStorage.agente),()=>JSON.parse(decodeURIComponent(document.cookie.match(/(?:^|; )agente=([^;]*)/)[1])),()=>JSON.parse(new URLSearchParams(location.search).get('a'))];
  for(const f of leer)try{const o=f();if(o&&typeof o==='object')return o}catch{}return{}})();
@@ -149,6 +150,6 @@ function holograma(t){
 function loop(ms){const t=ms/1000,d=Math.min(.05,t-last);last=t;const q=1-Math.exp(-d*11);
  E[st.e][2].forEach((v,i)=>cur[i]+=(v-cur[i])*q);
  if(t>next&&st.e!=='dormido'){const a=(t-next)/.17;blink=a<1?Math.sin(a*Math.PI):0;if(a>=1)next=t+2+Math.random()*4}else blink=0;
- live(t,d);draw(t);requestAnimationFrame(loop)}
+ live(t,d);if(st.p==='propio'&&Avatar.lista)Avatar.pinta(t,d,{gesto:st.e,habla:talking,ojo:blink,holo:st.t==='holo'});else draw(t);requestAnimationFrame(loop)}
 cv.width=932;cv.height=1160;
 if(still)draw(0);else requestAnimationFrame(loop);
