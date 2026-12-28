@@ -43,8 +43,12 @@ const zero=()=>({gx:0,gy:0,by:0,mc:0,lt:0,ro:0});
 let idl=zero(),goal=zero(),nextIdle=1.5,away=0,lean=0,talking=false,q=0,sp=null;
 const now=()=>{if(st.m!=='auto')return st.m;const h=new Date().getHours();return h>=6&&h<12?'manana':h>=12&&h<19?'tarde':'noche'};
 const MOODS=[{gx:-26,gy:-3},{gx:26,gy:-3},{gx:-15,gy:12,lt:.12},{gx:17,gy:-13,by:-5},{mc:13,by:-4,ro:.035},{ro:-.05,mc:5},{by:-9},{gx:20,ro:.04,mc:7}];
+// un ruido cercano: voltea hacia un lado un momento
+let ruido=null;const atiende=lado=>{if(st.e==='neutral')ruido={t:last,lado}};
 function live(t,d){
- if(st.e==='neutral'&&st.v==='si'){if(t>nextIdle){away=!away;goal={...zero(),...(away?MOODS[Math.random()*MOODS.length|0]:{})};nextIdle=t+(away?1.3+Math.random()*1.4:1.6+Math.random()*2.6)}}
+ if(ruido&&(t-ruido.t>1.9||st.e!=='neutral'))ruido=null;
+ if(ruido){goal={...zero(),gx:ruido.lado*30,by:-9,ro:ruido.lado*.05};away=1;nextIdle=ruido.t+1.9}
+ else if(st.e==='neutral'&&st.v==='si'){if(t>nextIdle){away=!away;goal={...zero(),...(away?MOODS[Math.random()*MOODS.length|0]:{})};nextIdle=t+(away?1.3+Math.random()*1.4:1.6+Math.random()*2.6)}}
  else{goal=zero();away=0;nextIdle=t+1.5}
  const f=1-Math.exp(-d*6);for(const k in idl)idl[k]+=(goal[k]-idl[k])*f;
  lean+=((st.e==='escuchando'&&st.a==='si'?1:0)-lean)*(1-Math.exp(-d*4));
@@ -149,7 +153,7 @@ function holograma(t){
  x.globalAlpha=1}
 function loop(ms){const t=ms/1000,d=Math.min(.05,t-last);last=t;const q=1-Math.exp(-d*11);
  E[st.e][2].forEach((v,i)=>cur[i]+=(v-cur[i])*q);
- if(t>next&&st.e!=='dormido'){const a=(t-next)/.17;blink=a<1?Math.sin(a*Math.PI):0;if(a>=1)next=t+2+Math.random()*4}else blink=0;
- live(t,d);if(st.p==='propio'&&Avatar.lista)Avatar.pinta(t,d,{gesto:st.e,habla:talking,ojo:blink,holo:st.t==='holo'});else draw(t);requestAnimationFrame(loop)}
+ if(t>next&&st.e!=='dormido'){const a=(t-next)/.3;blink=a<.3?a/.3:a<.5?1:a<1?1-(a-.5)/.5:0;if(a>=1)next=t+(Math.random()<.25?.12:1.6+Math.random()*2.6)}else blink=0;
+ live(t,d);if(st.p==='propio'&&Avatar.lista)Avatar.pinta(t,d,{gesto:st.e,habla:talking,ojo:blink,holo:st.t==='holo',ruido});else draw(t);requestAnimationFrame(loop)}
 cv.width=932;cv.height=1160;
-if(still)draw(0);else requestAnimationFrame(loop);
+if(still){draw(0);setInterval(()=>Avatar.pinta(0,.05,{gesto:st.e,habla:false,ojo:0,holo:st.t==='holo'}),500)}else requestAnimationFrame(loop);
